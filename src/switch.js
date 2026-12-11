@@ -60,7 +60,9 @@ export function caTrusted() {
   if (!fs.existsSync(paths.caCert)) return false
   try {
     if (process.platform === 'darwin') {
-      execFileSync('/usr/bin/security', ['verify-cert', '-c', paths.caCert, '-p', 'basic'], { stdio: 'ignore' })
+      // What Desktop does: the server certificate for api.anthropic.com, checked under the SSL policy
+      // (the CA is trusted for SSL only, so the basic policy fails even when it is trusted).
+      execFileSync('/usr/bin/security', ['verify-cert', '-c', paths.leafCert, '-p', 'ssl', '-s', 'api.anthropic.com'], { stdio: 'ignore' })
     } else if (process.platform === 'win32') {
       execFileSync('certutil.exe', ['-user', '-store', 'Root', thumbprint()], { stdio: 'ignore' })
     } else return false
