@@ -107,7 +107,8 @@ async function revive($: EngineInterface, now: number): Promise<void> {
 /** Tells the person once per change: a new mode, or a new ChatGPT call sent to Claude. */
 function tell($: EngineInterface, mode: RouteMode, why: string | undefined, fallback: Fallback | null | undefined, now: number): void {
   if (mode !== toldMode) {
-    if (toldMode !== null || mode !== 'normal') {
+    // A session that never went through Eddy (a terminal without `eddy connect cli`) is not told so.
+    if (toldMode !== null ? true : mode !== 'normal' && mode !== 'direct') {
       const text = mode === 'safe' ? `Eddy 안전 모드: GPT 대신 Opus 5.5 medium으로 갑니다 — ${why ?? ''} · 복구를 요청하세요`
         : mode === 'direct' ? 'Claude에 바로 연결됩니다'
         : mode === 'down' ? 'Eddy 응답 없음 — 다시 켜는 중'

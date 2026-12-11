@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { createInterface } from 'node:readline'
+import { loadConfig } from '../../config.js'
 
 export function codexProcess(profile, operation, stdio) {
   const env = { ...process.env, CODEX_HOME: profile }
@@ -13,7 +14,11 @@ export function codexProcess(profile, operation, stdio) {
     // The npm distribution on Windows installs a cmd shim.
     return spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/c', 'codex', ...args], { env, stdio, windowsHide: operation !== 'login' })
   }
-  return spawn('codex', args, { env, stdio })
+  // `eddy install` records where codex is: a router started by launchd or by the Claude app has a
+  // bare PATH. The npm codex is a Node script, so this Node's folder goes on PATH as well.
+  const codex = loadConfig().chatgpt.codex || 'codex'
+  env.PATH = [path.dirname(process.execPath), ...(codex.includes('/') ? [path.dirname(codex)] : []), env.PATH].filter(Boolean).join(path.delimiter)
+  return spawn(codex, args, { env, stdio })
 }
 
 export async function login(profile) {
