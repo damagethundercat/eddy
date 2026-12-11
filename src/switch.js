@@ -69,14 +69,21 @@ export function caTrusted() {
 }
 const thumbprint = () => new X509Certificate(fs.readFileSync(paths.caCert)).fingerprint.replaceAll(':', '')
 
-/** Adds the Eddy CA to the user's trust store. The OS asks the person to confirm (a dialog). */
+/**
+ * Adds the Eddy CA to the user's trust store; the OS asks the person to confirm (a dialog).
+ * `{ trusted, noDialog, detail }`: noDialog when this session cannot show the dialog at all
+ * (macOS over SSH or from a background agent), as opposed to the person declining.
+ */
 export function trustCa() {
-  if (process.platform === 'darwin') {
-    execFileSync('/usr/bin/security', ['add-trusted-cert', '-r', 'trustRoot', '-p', 'ssl', '-k', keychain(), paths.caCert], { stdio: 'inherit' })
-  } else if (process.platform === 'win32') {
-    execFileSync('certutil.exe', ['-user', '-addstore', 'Root', paths.caCert], { stdio: 'ignore' })
-  } else throw new Error('Trusting the CA is supported on Windows and macOS only')
-  return caTrusted()
+  let detail = ''
+  try {
+    if (process.platform === 'darwin') {
+      execFileSync('/usr/bin/security', ['add-trusted-cert', '-r', 'trustRoot', '-p', 'ssl', '-k', keychain(), paths.caCert], { stdio: ['inherit', 'ignore', 'pipe'], encoding: 'utf8' })
+    } else if (process.platform === 'win32') {
+      execFileSync('certutil.exe', ['-user', '-addstore', 'Root', paths.caCert], { stdio: 'ignore' })
+    } else throw new Error('Trusting the CA is supported on Windows and macOS only')
+  } catch (error) { detail = String(error.stderr || error.message || '').trim() }
+  return { trusted: caTrusted(), noDialog: /no user interaction|interaction is not allowed/i.test(detail), detail }
 }
 
 /** Removes the Eddy CA from the user's trust store; quiet when it is not there. */

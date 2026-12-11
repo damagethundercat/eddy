@@ -80,6 +80,11 @@ function saveConfig(change) {
   cfg = loadConfig()
 }
 
+/** The exact command to run install again: this Node's full path, so an older default `node` is not picked. */
+const rerun = () => {
+  const q = (s) => process.platform === 'win32' ? `"${s}"` : `'${s.replace(/'/g, `'\\''`)}'`
+  return process.platform === 'win32' ? `cd ${q(root)}; & ${q(process.execPath)} bin/eddy.js install` : `cd ${q(root)} && ${q(process.execPath)} bin/eddy.js install`
+}
 const say = (text) => console.log(text)
 const step = (n, text) => console.log(`\n[${n}] ${text}`)
 
@@ -111,7 +116,8 @@ const commands = {
     else {
       say('  브라우저에 ChatGPT 로그인 창이 열립니다. 로그인을 마치면 설치가 이어집니다.')
       await login(cfg.chatgpt.profile)
-      if (!signedIn()) throw new Error('ChatGPT 로그인이 끝나지 않았습니다. `node bin/eddy.js install`을 다시 실행하세요.')
+      if (!signedIn()) throw new Error(`ChatGPT 로그인이 끝나지 않았습니다. 로그인을 마친 뒤 아래 명령을 다시 실행하세요.
+  ${rerun()}`)
       say('  로그인했습니다.')
     }
 
@@ -130,8 +136,12 @@ const commands = {
       if (!caTrusted()) {
         say('  Eddy 인증서를 신뢰 목록에 추가합니다. 시스템 확인 창이 뜨면 허용해 주세요' +
           (process.platform === 'darwin' ? ' (Mac 암호를 물을 수 있습니다).' : '.'))
-        try { trustCa() } catch {}
-        if (!caTrusted()) throw new Error('인증서가 신뢰 목록에 추가되지 않았습니다. 확인 창에서 허용한 뒤 `node bin/eddy.js install`을 다시 실행하세요.')
+        const trust = trustCa()
+        if (!trust.trusted) {
+          throw new Error(trust.noDialog
+            ? `여기서는 시스템 확인 창을 띄울 수 없습니다(에이전트나 원격 셸). ${process.platform === 'darwin' ? 'Mac의 터미널 앱' : 'PowerShell 창'}에서 아래 명령을 직접 실행하고, 확인 창이 뜨면 허용하세요.\n  ${rerun()}`
+            : `인증서가 신뢰 목록에 추가되지 않았습니다(확인 창에서 거절했거나 실패${trust.detail ? `: ${trust.detail.split('\n')[0]}` : ''}). 아래 명령을 다시 실행하고 확인 창에서 허용하세요.\n  ${rerun()}`)
+        }
       }
       const result = connect('desktop', cfg)
       if (result.alreadyConnected) say('  이미 연결되어 있습니다.')
