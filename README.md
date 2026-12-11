@@ -1,40 +1,59 @@
 # Eddy
 
-Claude 앱(Claude Desktop)의 Code 탭에서 Claude와 ChatGPT 구독의 Codex 모델을 한 대화 안에서 바꿔 가며 쓰게 해 주는 로컬 프로그램입니다. 모델 선택기에 GPT-6.2 Sol, GPT-6.2 Astra, GPT-6.1 Terra, GPT-6 Luna가 추가되고, 입력창 아래에서 추론 강도 Auto와 Claude·Codex 한도 사용률을 볼 수 있습니다. Windows와 macOS를 지원합니다.
+**English** | [한국어](README.ko.md)
 
-필요한 것: Claude 앱, ChatGPT 구독(Plus 이상), Node.js 24 이상, Git, Codex CLI(`npm install -g @openai/codex`).
+Use Codex models from your ChatGPT subscription inside the Claude app (Claude Desktop), in the same conversation as Claude. Eddy adds GPT-6.2 Sol, GPT-6.2 Astra, GPT-6.1 Terra and GPT-6 Luna to the model picker in the Code tab, so you can switch between Claude and GPT and keep the conversation going. Under the prompt you get automatic reasoning effort (Auto) and your Claude and Codex usage limits.
 
-## 에이전트에게 설치 맡기기
+Windows and macOS.
 
-아래 문장을 Claude나 Codex에 그대로 보내세요.
+## Requirements
 
-> https://github.com/damagethundercat/eddy 의 Eddy를 내 컴퓨터에 설치해 줘. 저장소를 받아 AGENTS.md대로 진행하고, 로그인 창이나 확인 창이 뜨면 알려 줘.
+- The Claude app (Claude Desktop)
+- A ChatGPT subscription with Codex (Plus or higher)
+- Node.js 24 or newer, and Git
+- Codex CLI: `npm install -g @openai/codex`
 
-## 직접 설치하기
+## Install with an agent
 
-터미널(Windows는 PowerShell, Mac은 터미널 앱)에서 실행합니다.
+Paste this into Claude or Codex:
 
-```
+> Install Eddy from https://github.com/damagethundercat/eddy on my computer. Clone the repository, follow AGENTS.md, and tell me when a login window or a confirmation dialog appears.
+
+## Install yourself
+
+In a terminal (PowerShell on Windows, Terminal on macOS):
+
+```sh
 git clone https://github.com/damagethundercat/eddy.git
 cd eddy
 node bin/eddy.js install
 ```
 
-설치 중 두 번만 직접 하면 됩니다.
+You only need to do two things during the install:
 
-1. 브라우저에 ChatGPT 로그인 창이 뜨면 로그인합니다.
-2. Eddy 인증서를 신뢰할지 묻는 시스템 창이 뜨면 허용합니다. Mac은 암호를 물을 수 있습니다.
+1. Sign in to ChatGPT in the browser window that opens.
+2. Allow the system dialog that asks to trust the Eddy certificate (macOS may ask for your password).
 
-설치가 끝나면 Claude 앱을 완전히 종료했다가 다시 열고, Code 탭에서 새 세션을 엽니다. 모델 선택기에서 GPT-6.2 Sol을 고르고, Claude 모델로 돌아와도 같은 대화를 이어 갈 수 있습니다.
+When it finishes, quit the Claude app completely and open it again. Start a new session in the Code tab and pick GPT-6.2 Sol in the model picker. You can switch back to a Claude model and continue the same conversation.
 
-## 쓰는 법
+If your default `node` is older than 24 (common with nvm or Homebrew on macOS), run the commands with Node 24, for example after `nvm use 24`.
 
-- 입력창 아래 `Auto`는 Claude 모델을 쓸 때 요청마다 추론 강도를 정해 줍니다. 누르면 켜고 끕니다.
-- `⚙` 또는 `/eddy`로 설정 메뉴를 엽니다. 오른쪽 위에 Claude와 Codex의 5시간·주간 한도 사용률이 보입니다. Claude 값은 Eddy를 거친 첫 Claude 요청 뒤에 나타납니다.
-- Eddy는 컴퓨터에 로그인할 때 자동으로 켜집니다. Claude 앱은 Eddy가 꺼져 있으면 연결되지 않으니, 문제가 생기면 `node bin/eddy.js status`로 확인하고 `node bin/eddy.js start`로 켭니다.
-- 업데이트: `node bin/eddy.js update`
-- 제거: `node bin/eddy.js uninstall` 후 Claude 앱을 다시 엽니다.
-- 터미널의 Claude Code에서도 쓰려면 `node bin/eddy.js connect cli`를 추가로 실행합니다.
-- 허용 모델과 추론 수준은 상태 폴더(기본 `~/.eddy`)의 `config.json`에서 `chatgpt.models`로 바꿀 수 있습니다.
+## Using it
 
-자세한 구조와 문제 해결은 [AGENTS.md](AGENTS.md)에 있습니다.
+- **Auto** under the prompt picks the reasoning effort for each request while you use a Claude model. Click it to turn it on or off.
+- **⚙** or `/eddy` opens the settings. The top right shows the 5-hour and weekly usage of Claude and Codex. The Claude numbers appear after your first Claude request through Eddy.
+- Eddy starts when you log in to your computer. The Claude app cannot connect while Eddy is stopped, so if something is wrong, check `node bin/eddy.js status` and start it with `node bin/eddy.js start`.
+- Update: `node bin/eddy.js update`
+- Uninstall: `node bin/eddy.js uninstall`, then reopen the Claude app.
+- Eddy only acts in Claude app sessions. To route the terminal's Claude Code through Eddy as well, run `node bin/eddy.js connect cli` (this affects every terminal Claude Code on the machine, including agent runners).
+- Allowed models and effort levels can be changed in `config.json` in the state folder (`~/.eddy` by default) under `chatgpt.models`.
+
+## How it works
+
+Eddy is a local proxy for the Claude app. It trusts a certificate created on your machine to read the app's requests to Anthropic, sends the ones for GPT models to Codex with your ChatGPT login, and passes everything else to Anthropic unchanged. The certificate and your login stay in `~/.eddy`; `uninstall` removes the trust and the connection.
+
+Details for agents and troubleshooting are in [AGENTS.md](AGENTS.md).
+
+## License
+
+[MIT](LICENSE)
