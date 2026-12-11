@@ -1,0 +1,19 @@
+{
+  "name": "eddy",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Local Claude Code and Claude Desktop router for Anthropic and Codex models.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "eddy": "bin/eddy.js"
+  },
+  "scripts": {
+    "router": "node src/router.js",
+    "test": "node --test \"test/*.test.js\"",
+    "test:mod": "claude plugin test mod && claude plugin validate mod"
+  },
+  "license": "GPL-3.0-only"
+}
