@@ -22,18 +22,24 @@ test('CLI connection is idempotent and restores only unchanged Eddy settings', (
     { env, encoding: 'utf8' }))
   const read = () => JSON.parse(fs.readFileSync(settings, 'utf8'))
   const write = json => fs.writeFileSync(settings, JSON.stringify(json))
-  write({ env: { HTTPS_PROXY: 'http://127.0.0.1:8790', KEEP: '1' }, hooks: {} })
+  const otherPlugin = path.join(home, 'other-plugin')
+  write({ env: { HTTPS_PROXY: 'http://127.0.0.1:8790', KEEP: '1', CLAUDE_CODE_PLUGIN_DIRS: otherPlugin }, hooks: {} })
   const connection = run("m.connect('cli')")
   assert.ok(fs.existsSync(connection.backup))
   assert.equal(read().env.HTTPS_PROXY, 'http://127.0.0.1:8890')
   assert.equal(read().env.EDDY_HOME, state)
+  assert.equal(read().env.EDDY_NODE, process.execPath)
+  // An existing plugin folder stays, Eddy's mod is appended.
+  const dirs = read().env.CLAUDE_CODE_PLUGIN_DIRS.split(path.delimiter)
+  assert.equal(dirs[0], otherPlugin)
+  assert.ok(dirs[1].endsWith('mod'))
   assert.equal(run("m.connect('cli')").alreadyConnected, true)
   const updated = read()
   updated.env.KEEP = '2'
   updated.env.NODE_EXTRA_CA_CERTS = 'user-edited.pem'
   write(updated)
   run("m.disconnect('cli')")
-  assert.deepEqual(read(), { env: { HTTPS_PROXY: 'http://127.0.0.1:8790', KEEP: '2', NODE_EXTRA_CA_CERTS: 'user-edited.pem' }, hooks: {} })
+  assert.deepEqual(read(), { env: { HTTPS_PROXY: 'http://127.0.0.1:8790', KEEP: '2', CLAUDE_CODE_PLUGIN_DIRS: otherPlugin, NODE_EXTRA_CA_CERTS: 'user-edited.pem' }, hooks: {} })
   assert.equal(run('m.where()').cliProxy, 'http://127.0.0.1:8790')
 })
 

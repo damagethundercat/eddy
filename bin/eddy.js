@@ -7,6 +7,12 @@ import { ensureDirs, loadConfig, paths } from '../src/config.js'
 import { caTrusted, connect, disconnect, where } from '../src/switch.js'
 import { ChatGptAccounts, login } from '../src/providers/chatgpt/accounts.js'
 
+// Imports load first in ESM; this stops every command before it does anything on an older Node.
+if (Number(process.versions.node.split('.')[0]) < 24) {
+  console.error(`eddy needs Node.js 24 or newer; this is ${process.version} at ${process.execPath}. Run it with a Node 24 binary (for example \`nvm use 24\`, or the full path to node 24).`)
+  process.exit(1)
+}
+
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const cfg = loadConfig()
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))

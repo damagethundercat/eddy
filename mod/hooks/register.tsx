@@ -98,7 +98,9 @@ async function revive($: EngineInterface, now: number): Promise<void> {
   if (now - lastRevive < REVIVE_EVERY_MS) return
   lastRevive = now
   try {
-    await $.process.run(['node', `${$.plugin.root.replace(/\\/g, '/')}/../bin/eddy.js`, 'start', '--recover'], { timeoutMs: 20000 })
+    // EDDY_NODE is the Node that ran `eddy connect cli`; the app's PATH may have none or an older one.
+    const node = (await $.env.get('EDDY_NODE')) || 'node'
+    await $.process.run([node, `${$.plugin.root.replace(/\\/g, '/')}/../bin/eddy.js`, 'start', '--recover'], { timeoutMs: 20000 })
   } catch (error) { await report($, 'eddy start', error) }
 }
 

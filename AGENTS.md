@@ -2,13 +2,13 @@
 
 ## 설치
 
-1. 사용자가 받은 저장소 주소를 확인하고, 계속 두고 쓸 폴더에 Git으로 복제한다. Windows와 macOS에서 Node.js 24 이상, Git, Claude Code, Codex CLI, OpenSSL이 필요하다. Windows의 인증서 스크립트는 Git for Windows에 포함된 OpenSSL도 찾는다.
+1. 사용자가 받은 저장소 주소를 확인하고, 계속 두고 쓸 폴더에 Git으로 복제한다. Windows와 macOS에서 Node.js 24 이상, Git, Claude Code, Codex CLI, OpenSSL이 필요하다. Windows의 인증서 스크립트는 Git for Windows에 포함된 OpenSSL도 찾는다. 셸의 기본 `node`가 24보다 낮으면(nvm·Homebrew를 함께 쓰는 Mac 등) `nvm use 24`로 전환하거나 Node 24의 전체 경로로 이후 모든 `bin/eddy.js` 명령을 실행한다. `connect cli`를 실행한 Node 경로가 `EDDY_NODE`로 저장되어, Claude 앱이 Eddy를 다시 켤 때도 그 Node를 쓴다.
 2. 저장소에서 `node bin/eddy.js setup`을 실행한다. 사용자 홈의 `.eddy`에 로컬 CA와 서버 인증서를 만든 뒤 JSON 진단 결과를 출력한다. `EDDY_HOME`으로 테스트용 저장소를 따로 지정할 수 있다. 기본 프록시와 관리 포트는 각각 8890과 8891이다.
 3. 사용자가 브라우저 로그인을 승인하면 `node bin/eddy.js login`을 실행한다. ChatGPT 로그인은 Codex CLI의 브라우저 화면에서 사용자가 마친다. Eddy 전용 Codex 프로필은 `.eddy/codex`에 있고 Codex가 그 프로필의 인증을 갱신한다.
 4. `node bin/eddy.js start`와 `node bin/eddy.js connect cli`를 실행한다. 기존 설정의 백업 경로가 출력된다. Claude Code를 새로 열고 `/model`의 GPT-6.2 Sol로 짧은 요청을 보낸 후 Claude 모델로 돌아와 직전 대화를 이어 간다. `node bin/eddy.js logs 10`에서 그 요청이 Codex에 도달했는지 확인한다. Claude로 대체된 요청은 상태에 표시된다.
 5. 사용자가 하위 에이전트를 원하면 `examples/eddy-sol.md`를 Claude Code 설정 디렉터리의 `agents`에 복사한다. 동일한 이름의 기존 파일은 보존한다. `CLAUDE_CONFIG_DIR`을 사용 중이면 그 경로를 따른다. 자동 위임 지침이 필요하면 프로젝트의 `CLAUDE.md`에 사용자가 원하는 위임 기준을 추가한다.
 
-Claude Desktop은 사용자가 요청할 때 연결한다. 활성 서드파티 프로필이 있는지 `doctor`로 확인한다. 사용자가 OS의 신뢰 설정을 승인한다. Windows에서는 현재 사용자 루트 인증서 저장소에, macOS에서는 로그인 키체인에 Eddy의 `certs/ca.pem`을 서버 인증용으로 신뢰 등록한다. `doctor`에서 `desktopCaTrusted`를 확인한 다음 `node bin/eddy.js connect desktop`을 실행한다. Desktop에 Auto와 `/eddy`를 표시하려면 Claude Code 사용자 `settings.json`의 `env.CLAUDE_CODE_PLUGIN_DIRS`에 Eddy `mod` 폴더의 절대 경로를 넣는다. 기존 경로가 있으면 Windows는 `;`, macOS는 `:`로 이어 붙인다. 앱을 다시 시작하고 새 로컬 Code 세션을 열어 확인한다.
+Claude Desktop은 사용자가 요청할 때 연결한다. 활성 서드파티 프로필이 있는지 `doctor`로 확인한다. 사용자가 OS의 신뢰 설정을 승인한다. Windows에서는 현재 사용자 루트 인증서 저장소에, macOS에서는 로그인 키체인에 Eddy의 `certs/ca.pem`을 서버 인증용으로 신뢰 등록한다. `doctor`에서 `desktopCaTrusted`를 확인한 다음 `node bin/eddy.js connect desktop`을 실행한다. Desktop의 Auto와 `/eddy`는 `connect cli`가 Claude Code 사용자 `settings.json`의 `env.CLAUDE_CODE_PLUGIN_DIRS`에 넣은 Eddy `mod` 경로로 표시된다. 기존 경로는 유지되고 Eddy 경로가 뒤에 붙는다. 앱을 다시 시작하고 새 로컬 Code 세션을 열어 확인한다.
 
 ## 문제 해결과 업데이트
 

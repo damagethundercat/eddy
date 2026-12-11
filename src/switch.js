@@ -77,8 +77,15 @@ export function connect(target, cfg = loadConfig()) {
   if (!nested && !caTrusted()) throw new Error('Trust the Eddy CA in the current user certificate store before connecting Desktop')
   const json = readJson(file, {})
   const old = nested ? json.env ?? {} : json
+  // Other plugin folders already listed stay; Eddy's mod is added to the end.
+  const dirs = typeof old.CLAUDE_CODE_PLUGIN_DIRS === 'string' ? old.CLAUDE_CODE_PLUGIN_DIRS.split(path.delimiter).filter(Boolean) : []
+  const pluginDirs = dirs.includes(files.mod) ? dirs : [...dirs, files.mod]
   const values = nested
-    ? { HTTPS_PROXY: proxy(cfg), NODE_EXTRA_CA_CERTS: paths.caCert, CLAUDE_CODE_PLUGIN_DIRS: files.mod, EDDY_HOME: paths.home }
+    ? {
+        HTTPS_PROXY: proxy(cfg), NODE_EXTRA_CA_CERTS: paths.caCert, CLAUDE_CODE_PLUGIN_DIRS: pluginDirs.join(path.delimiter), EDDY_HOME: paths.home,
+        // The mod restarts Eddy with this Node: app PATHs (macOS Desktop above all) may lack it or hold an older one.
+        EDDY_NODE: process.execPath,
+      }
     : { egressProxyUrl: proxy(cfg) }
   const before = Object.fromEntries(Object.keys(values).filter((key) => Object.hasOwn(old, key)).map((key) => [key, old[key]]))
   const backup = path.join(paths.home, 'backup', target + '-' + randomUUID() + '.json')
