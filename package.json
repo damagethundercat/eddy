@@ -15,5 +15,5 @@
     "test": "node --test \"test/*.test.js\"",
     "test:mod": "claude plugin test mod && claude plugin validate mod"
   },
-  "license": "GPL-3.0-only"
+  "license": "MIT"
 }

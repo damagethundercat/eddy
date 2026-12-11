@@ -2,6 +2,6 @@
   "name": "eddy",
   "version": "0.2.0",
   "description": "Auto effort and local Claude and Codex usage in the Eddy menu.",
-  "license": "GPL-3.0-only",
+  "license": "MIT",
   "types": "./types/index.d.ts"
 }
