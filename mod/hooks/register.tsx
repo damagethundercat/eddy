@@ -81,6 +81,14 @@ function quotaRows(q: Quotas | undefined, now: number) {
   })
 }
 
+/**
+ * Eddy acts only in a session the Claude app draws (desktop, also mobile or an editor): a terminal or
+ * headless Claude Code (an agent runner, a script) shares the settings that load this mod and is left alone.
+ */
+async function inApp($: EngineInterface): Promise<boolean> {
+  return (await $.session.surfaces()).some(s => s !== 'terminal')
+}
+
 /** Desktop can get its egress proxy from the host's active profile. */
 async function proxied($: EngineInterface, dir: string, config: { port?: number; picker?: boolean }): Promise<boolean> {
   const port = config.port ?? 8890
@@ -89,7 +97,7 @@ async function proxied($: EngineInterface, dir: string, config: { port?: number;
     const proxy = env?.HTTPS_PROXY || await $.env.get('HTTPS_PROXY')
     if (proxy === `http://127.0.0.1:${port}` || proxy === `http://localhost:${port}`) return true
   } catch { /* Desktop may supply the network configuration separately. */ }
-  return await $.session.surface() === 'desktop' &&
+  return (await $.session.surfaces()).includes('desktop') &&
     (config.picker === true || await $.fs.exists(`${dir}/connection-desktop.json`))
 }
 
@@ -283,12 +291,13 @@ export const register: Register = on => {
       await $.command.register({ name: 'eddy', description: 'Eddy: 설정 열기 · /eddy auto · /eddy usage · /eddy status', argumentHint: '[auto|usage|status]', immediate: true })
       const stored = await $.store.get('pick') as Pick | undefined
       if (stored && !(await read($, pick))) await update($, pick, () => stored)
-      startTicking($)
+      if (await inApp($)) startTicking($)
     } catch (error) { await report($, 'session.start', error) }
     return result
   })
 
   on('prompt.submit', async ($, e, next) => {
+    if (!(await inApp($))) return next(e)
     const mine = ++sequence
     try { await refreshRouter($) } catch (error) { await report($, 'router', error) }
     try {
@@ -328,7 +337,7 @@ export const register: Register = on => {
   on('turn.step', async function* ($, e, next) {
     let request = e
     try {
-      if (!e.agentId) {
+      if (!e.agentId && await inApp($)) {
         const effort = await prepareStep($, e)
         if (effort && effort !== e.effort) request = { ...e, effort }
       }
@@ -375,13 +384,14 @@ export const register: Register = on => {
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     try {
-      if (!(await read($, panel)) || e.props.hasSurvey) return next(e)
+      if (e.surface === 'terminal' || !(await read($, panel)) || e.props.hasSurvey) return next(e)
       return await renderPanel($, e)
     } catch (error) { await report($, 'panel', error); return next(e) }
   })
 
   on('ui.render', { component: 'SessionMode' }, async ($, e, next) => {
     const engine = await next(e)
+    if (e.surface === 'terminal') return engine
     try {
       startTicking($)
       const { Box, Text, Button } = $.ui.resolve(e)

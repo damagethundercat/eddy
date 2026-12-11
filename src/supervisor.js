@@ -1,5 +1,6 @@
 // Both a crash and a clean router exit trigger a restart unless Eddy was told to stop.
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
+import { X509Certificate } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -127,4 +128,29 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGBREAK']) {
   })
 }
 
+// The server certificate lasts a year (what browsers and macOS accept); a new one is signed by the
+// same CA a month before it ends, so the trust the person gave at install keeps working.
+const RENEW_BEFORE_MS = 30 * 24 * 60 * 60 * 1000
+const genCerts = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'scripts', 'gen-certs.js')
+function renewLeafIfDue() {
+  try {
+    const ends = Date.parse(new X509Certificate(fs.readFileSync(paths.leafCert)).validTo)
+    if (ends - Date.now() > RENEW_BEFORE_MS) return false
+    execFileSync(process.execPath, [genCerts, '--renew-leaf'], { stdio: 'ignore', windowsHide: true })
+    log(`server certificate renewed (the old one ended ${new Date(ends).toISOString()})`)
+    return true
+  } catch (error) {
+    log(`server certificate renewal failed: ${error.message}`)
+    return false
+  }
+}
+// A running router holds the old certificate: a clean shutdown makes the loop above start a new one.
+setInterval(() => {
+  if (!renewLeafIfDue() || mode !== 'full') return
+  let ports = { adminPort: 8891 }
+  try { ports = { ...ports, ...JSON.parse(fs.readFileSync(paths.config, 'utf8')) } } catch {}
+  fetch(`http://127.0.0.1:${ports.adminPort}/shutdown`, { method: 'POST', headers: { 'x-eddy': '1' } }).catch(() => child?.kill())
+}, 12 * 60 * 60 * 1000).unref()
+
+renewLeafIfDue()
 start('full')

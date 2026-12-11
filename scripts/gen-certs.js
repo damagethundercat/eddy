@@ -1,5 +1,6 @@
 // Creates the local CA and one leaf certificate (SAN: every host the router may intercept) with the
 // openssl that ships with Git for Windows. Run once; re-run with --force to replace.
+// --renew-leaf replaces only the leaf, signed by the existing CA: the CA the OS trusts stays.
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -7,6 +8,7 @@ import { ensureDirs, paths } from '../src/config.js'
 
 const HOSTS = ['api.anthropic.com', 'claude.ai']
 const force = process.argv.includes('--force')
+const renewLeaf = process.argv.includes('--renew-leaf')
 process.umask(0o077)
 
 function openssl() {
@@ -26,12 +28,14 @@ function openssl() {
 }
 
 ensureDirs()
+const leafOnly = [paths.leafKey, paths.leafCert]
 const destinations = [paths.caKey, paths.caCert, paths.leafKey, paths.leafCert]
-if (!force && destinations.every(file => fs.existsSync(file))) {
+if (renewLeaf && ![paths.caKey, paths.caCert].every(file => fs.existsSync(file))) throw new Error('No CA to sign a new leaf with; run eddy install')
+if (!force && !renewLeaf && destinations.every(file => fs.existsSync(file))) {
   console.log(`certificates already exist in ${paths.certs} (use --force to replace)`)
   process.exit(0)
 }
-if (!force && destinations.some(file => fs.existsSync(file))) {
+if (!force && !renewLeaf && destinations.some(file => fs.existsSync(file))) {
   throw new Error('The certificate set is incomplete. Restore the existing files or use a new Eddy profile.')
 }
 
@@ -53,16 +57,20 @@ fs.writeFileSync(caExt, [
 ].join('\n'))
 
 try {
-  const [caKey, ca, leafKey, leaf] = destinations.map(file => path.join(tmp, path.basename(file)))
-  run(['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-sha256', '-days', '3650',
-    '-keyout', caKey, '-out', ca, '-config', caExt])
+  const [caKey, ca, leafKey, leaf] = renewLeaf
+    ? [paths.caKey, paths.caCert, ...leafOnly.map(file => path.join(tmp, path.basename(file)))]
+    : destinations.map(file => path.join(tmp, path.basename(file)))
+  if (!renewLeaf) {
+    run(['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-sha256', '-days', '3650',
+      '-keyout', caKey, '-out', ca, '-config', caExt])
+  }
   const csr = path.join(tmp, 'leaf.csr')
   run(['req', '-newkey', 'rsa:2048', '-nodes', '-sha256', '-keyout', leafKey, '-out', csr,
     '-subj', `/CN=${HOSTS[0]}`])
-  run(['x509', '-req', '-in', csr, '-CA', ca, '-CAkey', caKey, '-CAcreateserial',
+  run(['x509', '-req', '-in', csr, '-CA', ca, '-CAkey', caKey, '-CAserial', path.join(tmp, 'ca.srl'), '-CAcreateserial',
     '-out', leaf, '-days', '365', '-sha256', '-extfile', ext])
-  for (const file of destinations) fs.renameSync(path.join(tmp, path.basename(file)), file)
+  for (const file of renewLeaf ? leafOnly : destinations) fs.renameSync(path.join(tmp, path.basename(file)), file)
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true })
 }
-console.log(`created ${paths.caCert} and ${paths.leafCert} for ${HOSTS.join(', ')}`)
+console.log(renewLeaf ? `renewed ${paths.leafCert}` : `created ${paths.caCert} and ${paths.leafCert} for ${HOSTS.join(', ')}`)

@@ -1,6 +1,8 @@
 # Eddy 설치와 수정
 
-사용자는 Claude 앱(Claude Desktop)을 주로 쓴다. 설치 목표는 앱의 Code 탭에서 Codex 모델과 Eddy 메뉴가 보이는 것이다. 터미널 Claude Code 연결은 사용자가 원할 때만 추가한다.
+사용자는 Claude 앱(Claude Desktop)을 주로 쓴다. 설치 목표는 앱의 Code 탭에서 Codex 모델과 Eddy 메뉴가 보이는 것이다. "Claude 연결", "Claude Code 연결"은 Claude 앱 연결을 뜻하며 `install`이 모두 처리한다.
+
+터미널 연결(`connect cli`)은 하지 않는다. 사용자가 "터미널에서도" 쓰겠다고 분명히 요청할 때만 연결한다. 이 연결은 그 컴퓨터의 모든 터미널 Claude Code(Paseo 같은 에이전트 실행기 포함)를 Eddy로 보내므로, Eddy가 꺼지면 그쪽도 끊긴다는 점을 먼저 알린다.
 
 ## 설치
 
@@ -16,12 +18,14 @@
 
 ## 주의
 
+- Eddy 메뉴(Auto, /eddy, 한도 표시)는 Claude 앱이 띄운 세션에서만 작동한다. 같은 설정을 읽는 터미널·에이전트 실행기의 Claude Code에는 영향을 주지 않는다.
 - Claude Desktop은 연결된 Eddy가 꺼져 있으면 Claude에 요청을 보내지 않는다. 그래서 `install`이 로그인 시 자동 시작을 등록한다. `stop`은 다음 로그인 전까지 앱을 끊는다.
 - 로그인 파일 내용이나 인증 토큰을 출력하지 않는다.
 - 사용자 승인 없이 인증서 신뢰를 우회하거나 OS 보안 설정을 바꾸지 않는다.
 
 ## 문제 해결과 업데이트
 
+- 서버 인증서는 1년짜리이며, Eddy가 만료 한 달 전에 같은 CA로 새로 발급한다. 신뢰를 다시 승인할 필요는 없다.
 - `node bin/eddy.js doctor`로 Node·Codex 경로, 인증서, 로그인, 라우터, 자동 시작, 연결 상태를 확인한다.
 - `node bin/eddy.js logs 30`에서 라우팅 실패 이유를 확인한다. `CHATGPT ... -> 200`은 Codex가 받은 요청이고, Claude로 대체된 요청은 따로 표시된다.
 - 앱이 연결되지 않으면 먼저 `status`로 Eddy가 켜져 있는지 보고, 꺼져 있으면 `start`한다.

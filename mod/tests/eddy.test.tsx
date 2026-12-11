@@ -2,7 +2,7 @@ import { expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
 const NORMAL = { port: 8890, pid: 42, uptimeMs: 3_600_000, version: '0.1.0', mode: 'normal', chatgpt: [{ restingSeconds: 0, needsReauth: false }, { restingSeconds: 30, needsReauth: false }] }
-type Router = { status?: Record<string, unknown> | null; proxy?: string; desktopPicker?: boolean }
+type Router = { status?: Record<string, unknown> | null; proxy?: string; desktopPicker?: boolean; surfaces?: string[] }
 
 /**
  * The engine beneath the mod: an Opus session whose Haiku judge answers `verdict`, settings that
@@ -13,8 +13,8 @@ function world(on: On, verdict: string, store: Record<string, unknown> = {}, rou
   on('ui.toast', (_, e) => { seen.toasts.push(String((e as { text?: unknown }).text ?? e)); return { value: undefined } as never })
   on('settings.read', () => ({ value: { env: { HTTPS_PROXY: router.proxy ?? 'http://127.0.0.1:8890' } } }) as never)
   on('fs.exists', () => ({ value: router.desktopPicker ?? false }))
-  on('fs.read', () => ({ value: JSON.stringify({ picker: true }) }))
-  on('session.surface', () => ({ value: router.desktopPicker ? 'desktop' : null }))
+  on('fs.read', () => ({ value: JSON.stringify({ picker: !!router.desktopPicker }) }))
+  on('session.surfaces', () => ({ value: router.surfaces ?? ['desktop'] }))
   on('process.run', (_, e) => { seen.runs.push([...(e as { argv: string[] }).argv]); return { value: { exitCode: 0, stdout: '', stderr: '' } } as never })
   const status = router.status === undefined ? NORMAL : router.status
   on('http.fetch', () => ({ value: status ? { ok: true, status: 200, headers: {}, text: JSON.stringify(status) } : { ok: false, status: 502, headers: {}, text: '' } }) as never)
@@ -84,7 +84,7 @@ test('changing effort in the app turns Auto off', async ($, on) => {
   await ui.unmount()
 })
 
-for (const surface of ['terminal', 'desktop'] as const) {
+for (const surface of ['desktop'] as const) {
   test(`the footer shows effort, cache time, Auto and settings (${surface})`, async ($, on) => {
     world(on, '{"effort":"high","sure":0.9,"why":"code"}')
     on('turn.step', async function* (_, e) {
@@ -103,7 +103,7 @@ for (const surface of ['terminal', 'desktop'] as const) {
 test('/eddy opens the settings panel; a press saves the setting', async ($, on) => {
   world(on, '{"effort":"high"}')
   await $.command.run({ command: 'eddy', args: '' } as never)
-  for (const surface of ['terminal', 'desktop'] as const) {
+  for (const surface of ['desktop'] as const) {
     const ui = await $.ui.mount({ plugin: 'eddy', surface, component: 'AbovePrompt', props: { hasSurvey: false, isWorking: false, bodyColumns: 100, maxRows: 20 } } as never)
     expect(await ui.find({ type: 'Text', text: /down ·/ })).toBeFalsy()
     expect(await ui.find({ type: 'Button', key: 'refresh' } as never)).toBeFalsy()
@@ -132,13 +132,12 @@ test('the panel corner shows 5-hour and weekly percents per provider, nothing el
   const reply = await $.command.run({ command: 'eddy', args: 'usage' } as never) as { text: string }
   expect(reply.text).toBe('Claude 5시간 6% · 주간 34%\nCodex 5시간 0% · 주간 14%')
   await $.command.run({ command: 'eddy', args: '' } as never)
-  for (const surface of ['terminal', 'desktop'] as const) {
+  for (const surface of ['desktop'] as const) {
     const panel = await $.ui.mount({ plugin: 'eddy', surface, component: 'AbovePrompt', props: { hasSurvey: false, bodyColumns: 100, maxRows: 20 } } as never)
     expect(await panel.find({ type: 'Text', text: '34%' })).toBeTruthy()
     expect(await panel.find({ type: 'Text', text: '14%' })).toBeTruthy()
     expect(await panel.find({ type: 'Text', text: /사용량|한도|라우터 시작/ })).toBeFalsy()
-    if (surface === 'terminal') expect(await panel.find({ type: 'Text', text: 'Codex' })).toBeTruthy()
-    else expect(await panel.find({ type: 'Svg' } as never)).toBeTruthy()
+    expect(await panel.find({ type: 'Svg' } as never)).toBeTruthy()
     await panel.unmount()
   }
 })
@@ -165,6 +164,22 @@ test('a router that does not answer is named in the panel, the footer and starte
   expect(seen.runs[0]!.slice(-2)).toEqual(['start', '--recover'])
   expect(seen.runs[0]![1]!.endsWith('/bin/eddy.js')).toBe(true)
   expect(seen.toasts.join(' ')).toMatch(/응답 없음/)
+})
+
+test('a terminal or headless session (an agent runner) is left alone: no judge, no effort change, no footer', async ($, on) => {
+  const asked = world(on, '{"effort":"max","sure":0.9,"why":"x"}', {}, { surfaces: [] })
+  let sentEffort: unknown
+  on('turn.step', async function* (_, e) {
+    sentEffort = e.effort
+    return { turnId: e.turnId, index: e.index, answer: '', toolUses: [], stopReason: 'end_turn', usage: null } as never
+  })
+  await $.prompt.submit({ text: 'design the whole plugin system', origin: { kind: 'sdk' } } as never)
+  await step($, 'medium')
+  expect(asked).toEqual([])
+  expect(sentEffort).toBe('medium')
+  const footer = await $.ui.mount({ plugin: 'eddy', surface: 'terminal', component: 'SessionMode', props: { modes: [] } } as never)
+  expect(await footer.find({ type: 'Button', key: 'auto' } as never)).toBeFalsy()
+  await footer.unmount()
 })
 
 const footerText = async ($: { ui: { mount: (i: never) => Promise<{ find: (q: never) => Promise<{ text?: string } | undefined>; unmount: () => Promise<void> }> } }) => {
