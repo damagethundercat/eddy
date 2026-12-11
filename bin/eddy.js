@@ -81,9 +81,9 @@ function saveConfig(change) {
 }
 
 /** The exact command to run install again: this Node's full path, so an older default `node` is not picked. */
-const rerun = () => {
+const rerun = (command = 'install') => {
   const q = (s) => process.platform === 'win32' ? `"${s}"` : `'${s.replace(/'/g, `'\\''`)}'`
-  return process.platform === 'win32' ? `cd ${q(root)}; & ${q(process.execPath)} bin/eddy.js install` : `cd ${q(root)} && ${q(process.execPath)} bin/eddy.js install`
+  return process.platform === 'win32' ? `cd ${q(root)}; & ${q(process.execPath)} bin/eddy.js ${command}` : `cd ${q(root)} && ${q(process.execPath)} bin/eddy.js ${command}`
 }
 const say = (text) => console.log(text)
 const step = (n, text) => console.log(`\n[${n}] ${text}`)
@@ -160,7 +160,9 @@ const commands = {
       say(`- Claude 앱을 완전히 종료한 뒤 다시 여세요 (${process.platform === 'darwin' ? '메뉴 막대에서 Claude → Quit Claude' : '작업 표시줄 트레이의 Claude 아이콘 → 종료'}).`)
       say('- Code 탭에서 새 세션을 열고 모델 선택기에서 GPT-6.2 Sol 등을 고르면 됩니다. 입력창 아래 ⚙ 또는 /eddy로 설정과 한도를 볼 수 있습니다.')
     }
-    say('- 지우려면 `node bin/eddy.js uninstall`을 실행하세요.')
+    // The full Node path: the shell's default `node` may be older than 24 (it was on a test Mac).
+    say(`- 상태 확인: ${rerun('status')}`)
+    say(`- 제거: ${rerun('uninstall')}`)
   },
 
   /** Undoes install: connections, autostart, the trusted CA, the unedited Sol agent. Keeps ~/.eddy. */
