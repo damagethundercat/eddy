@@ -12,7 +12,7 @@ Do not connect the terminal (`connect cli`) unless the user explicitly asks to u
    - The user finishes the ChatGPT sign-in in the browser. Tell them a window is opening and wait. If your shell times out, run `install` again after they have signed in.
    - The user allows the certificate in an OS dialog (macOS may ask for their password). If it is declined or fails, `install` stops and prints why and the exact command to run again. If the dialog cannot appear from your session (agents, remote shells), give the user that command to run in Terminal or PowerShell themselves.
    - If Claude Desktop has no active third-party profile, Eddy creates one for itself. An existing profile only gets its proxy value changed and is restored on disconnect.
-4. When it finishes, tell the user to quit the Claude app completely and open it again (macOS: menu bar Claude → Quit Claude; Windows: tray icon → Quit), start a new session in the Code tab, and check GPT-6.2 Sol in the model picker and Auto and ⚙ under the prompt. To check yourself, `node bin/eddy.js doctor` should show `router: normal`, `autostart: true`, `desktopCaTrusted: true` and `connected.desktop: true`.
+4. When it finishes, tell the user to quit the Claude app completely and open it again (macOS: menu bar Claude → Quit Claude, Windows: tray icon → Quit), start a new session in the Code tab, and check that the model picker offers Codex models and the prompt shows Auto and ⚙. To check yourself, `node bin/eddy.js doctor` should show `router: normal`, `autostart: true`, `desktopCaTrusted: true` and `connected.desktop: true`.
 
 There is no need to run the steps one by one. The single commands (`setup`, `login`, `start`, `autostart`, `connect desktop|mod|cli`) are for troubleshooting.
 
@@ -37,6 +37,8 @@ There is no need to run the steps one by one. The single commands (`setup`, `log
 - `bin/eddy.js` is the command line. `src/switch.js` handles the connections (desktop, mod, cli) and certificate trust; `src/autostart.js` the login autostart (macOS LaunchAgent, Windows scheduled task).
 - `src/router.js` and `src/routing.js` decide where a request goes; `src/providers/chatgpt` converts between the Messages and Responses formats. `src/quota.js` collects usage limits.
 - `src/bootstrap.js` adds the model choices. `mod/hooks` draws Auto, the status and the usage panel.
+- `src/catalog.js` loads `models.json` from Eddy's state folder. The router refreshes it from Codex at startup and every six hours.
+- In `config.json`, `chatgpt.models` overrides the automatic model table as written. Optional `chatgpt.effortCap` caps an automatic model family (for example, `{"astra":"high"}`) and defaults to `{}`, allowing supported levels from `low` through `max`.
 - Run `npm test` and `npm run test:mod` (needs the `claude` CLI). If PowerShell blocks npm scripts, use `npm.cmd`.
 - Integration tests use other ports and a separate `EDDY_HOME` and `CLAUDE_CONFIG_DIR`.
 - Never ship certificates, logs, OAuth files or real user settings.

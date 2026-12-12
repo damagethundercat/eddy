@@ -63,7 +63,7 @@ function rpc(profile, method, params) {
       send({ method: 'initialized' })
       send({ id: 2, method, ...(params ? { params } : {}) })
     })
-    send({ id: 1, method: 'initialize', params: { clientInfo: { name: 'eddy', title: 'Eddy', version: '0.2.0' } } })
+    send({ id: 1, method: 'initialize', params: { clientInfo: { name: 'eddy', title: 'Eddy', version: '0.3.0' } } })
   })
 }
 
@@ -117,6 +117,22 @@ export class ChatGptAccounts {
   async rateLimits() {
     if (!this.read().length) return null
     return rpc(this.profile, 'account/rateLimits/read')
+  }
+
+  async models() {
+    if (!this.read().length) return null
+    const models = []
+    const seen = new Set()
+    let cursor
+    do {
+      const page = await rpc(this.profile, 'model/list', cursor ? { cursor } : {})
+      if (!Array.isArray(page?.data)) throw new Error('invalid Codex model list')
+      for (const model of page.data) models.push(model)
+      cursor = page.nextCursor
+      if (cursor && (typeof cursor !== 'string' || seen.has(cursor))) throw new Error('invalid Codex model cursor')
+      seen.add(cursor)
+    } while (cursor)
+    return models
   }
 
   static headers(account) {

@@ -2,7 +2,7 @@
 
 **English** | [한국어](README.ko.md)
 
-Use Codex models from your ChatGPT subscription inside the Claude app (Claude Desktop), in the same conversation as Claude. Eddy adds GPT-6.2 Sol, GPT-6.2 Astra, GPT-6.1 Terra and GPT-6 Luna to the model picker in the Code tab, so you can switch between Claude and GPT and keep the conversation going. Under the prompt you get automatic reasoning effort (Auto) and your Claude and Codex usage limits.
+Use Codex models from your ChatGPT subscription inside the Claude app (Claude Desktop), in the same conversation as Claude. Eddy follows the Codex model list automatically and adds the latest Sol, Astra, Terra and Luna models to the Code tab picker. Switch between Claude and GPT in the same conversation, and see automatic reasoning effort (Auto) and your Claude and Codex usage limits under the prompt.
 
 Windows and macOS.
 
@@ -34,7 +34,7 @@ You only need to do two things during the install:
 1. Sign in to ChatGPT in the browser window that opens.
 2. Allow the system dialog that asks to trust the Eddy certificate (macOS may ask for your password).
 
-When it finishes, quit the Claude app completely and open it again. Start a new session in the Code tab and pick GPT-6.2 Sol in the model picker. You can switch back to a Claude model and continue the same conversation.
+When it finishes, quit the Claude app completely and open it again. Start a new session in the Code tab and pick a Codex model from the model picker. You can switch back to a Claude model and continue the same conversation.
 
 If your default `node` is older than 24 (common with nvm or Homebrew on macOS), run the commands with Node 24, for example after `nvm use 24`.
 
@@ -46,7 +46,7 @@ If your default `node` is older than 24 (common with nvm or Homebrew on macOS), 
 - Update: `node bin/eddy.js update`
 - Uninstall: `node bin/eddy.js uninstall`, then reopen the Claude app.
 - Eddy only acts in Claude app sessions. To route the terminal's Claude Code through Eddy as well, run `node bin/eddy.js connect cli` (this affects every terminal Claude Code on the machine, including agent runners).
-- Allowed models and effort levels can be changed in `config.json` in the state folder (`~/.eddy` by default) under `chatgpt.models`.
+- New Codex versions of Sol, Astra, Terra and Luna appear on their own: Eddy reads Codex's model list at startup and every six hours (reopen the Claude app to see them). In `config.json` in the state folder (`~/.eddy` by default), `chatgpt.effortCap` caps a family's effort (for example `{"astra":"high"}`) and `chatgpt.models` replaces the automatic list.
 
 ## How it works
 

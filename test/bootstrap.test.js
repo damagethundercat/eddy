@@ -5,9 +5,10 @@ import os from 'node:os'
 import path from 'node:path'
 import zlib from 'node:zlib'
 import { agentModelIds, decode, injectCli, injectPicker, isPickerPath, routedModels } from '../src/bootstrap.js'
+import { effectiveChatGpt } from '../src/catalog.js'
 import { defaults } from '../src/config.js'
 
-const cfg = { ...defaults }
+const cfg = { ...defaults, chatgpt: effectiveChatGpt(defaults.chatgpt) }
 
 test('agent files name routed models with an effort', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eddy-agents-'))
@@ -16,7 +17,7 @@ test('agent files name routed models with an effort', () => {
   const ids = agentModelIds(dir)
   assert.deepEqual(ids.sort(), ['gpt-6.2-sol@high', 'grok-4.7@high'])
   const models = routedModels(cfg, ids)
-  assert.deepEqual(models.map((m) => m.model), ['gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.1-terra', 'gpt-6-luna', 'gpt-6.2-sol@high'])
+  assert.deepEqual(models.map((m) => m.model), ['gpt-6.2-sol', 'gpt-6.3-astra', 'gpt-6.1-terra', 'gpt-6-luna', 'gpt-6.2-sol@high'])
   assert.equal(models.at(-1).name, 'GPT-6.2 Sol · high')
 })
 
@@ -31,16 +32,17 @@ test('CLI bootstrap gets the models and their compaction windows, once', () => {
   assert.equal(json.auto_compact_windows.x, 200000)
 })
 
-test('picker entries are cloned from a Claude entry on CLI surfaces only, effort menu narrowed', () => {
+test('picker shows GPT-6.3 Astra with all supported efforts on the Code surface', () => {
   const claude = { id: 'claude-opus-5-5', name: 'Opus', badge: 'new', thinking: { effort_options: ['low', 'medium', 'high', 'xhigh', 'max'].map((id) => ({ id, label: id, ...(id === 'xhigh' ? { recommended: true } : {}) })) } }
   const json = { model_selector_config: [{ id: 'chat', models: [structuredClone(claude)] }, { id: 'code', models: [structuredClone(claude)] }] }
   const added = injectPicker(json, routedModels(cfg, ['gpt-6.2-sol@high', 'gpt-6.1-sol@high']), (m) => cfg.chatgpt.models[m])
   assert.equal(added, 4)
   assert.ok(!json.model_selector_config[1].models.some((m) => m.id.startsWith('gpt-6.1-sol')))
   assert.equal(json.model_selector_config[0].models.length, 1)
-  const astra = json.model_selector_config[1].models.find((m) => m.id === 'gpt-6.2-astra')
+  const astra = json.model_selector_config[1].models.find((m) => m.id === 'gpt-6.3-astra')
+  assert.equal(astra.name, 'GPT-6.3 Astra')
   assert.equal(astra.badge, undefined)
-  assert.deepEqual(astra.thinking.effort_options.map((o) => o.id), ['low', 'medium', 'high'])
+  assert.deepEqual(astra.thinking.effort_options.map((o) => o.id), ['low', 'medium', 'high', 'xhigh', 'max'])
   assert.equal(astra.thinking.effort_options.find((o) => o.recommended).id, 'high')
   assert.equal(json.model_selector_config[1].models.some((m) => m.id.includes('@')), false)
 })

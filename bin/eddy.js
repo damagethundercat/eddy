@@ -168,8 +168,8 @@ const commands = {
     if (desktop) {
       say(t(`- Claude 앱을 완전히 종료한 뒤 다시 여세요 (${mac ? '메뉴 막대에서 Claude → Quit Claude' : '작업 표시줄 트레이의 Claude 아이콘 → 종료'}).`,
         `- Quit the Claude app completely and open it again (${mac ? 'menu bar: Claude → Quit Claude' : 'system tray: Claude icon → Quit'}).`))
-      say(t('- Code 탭에서 새 세션을 열고 모델 선택기에서 GPT-6.2 Sol 등을 고르면 됩니다. 입력창 아래 ⚙ 또는 /eddy로 설정과 한도를 볼 수 있습니다.',
-        '- Start a new session in the Code tab and pick GPT-6.2 Sol (or another GPT model) in the model picker. ⚙ under the prompt or /eddy shows settings and usage.'))
+      say(t('- Code 탭에서 새 세션을 열고 모델 선택기에서 Codex 모델을 고르면 됩니다. 입력창 아래 ⚙ 또는 /eddy로 설정과 한도를 볼 수 있습니다.',
+        '- Start a new session in the Code tab and select a Codex model. ⚙ under the prompt or /eddy shows settings and usage.'))
     }
     // The full Node path: the shell's default `node` may be older than 24 (it was on a test Mac).
     say(`- ${t('상태 확인', 'Status')}: ${rerun('status')}`)

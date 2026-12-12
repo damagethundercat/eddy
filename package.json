@@ -1,6 +1,6 @@
 {
   "name": "eddy",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Local Claude Code and Claude Desktop router for Anthropic and Codex models.",
   "type": "module",

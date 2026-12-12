@@ -33,24 +33,6 @@ export function scanMarker(body) {
   return null
 }
 
-const SUCCESSORS = { 'gpt-6.1-sol': 'gpt-6.2-sol', 'gpt-6-astra': 'gpt-6.2-astra' }
-
-/** Model ids by every name they answer to: the id itself and its dashed form (agent names). */
-function aliasTable(models) {
-  const table = new Map()
-  for (const id of Object.keys(models)) {
-    table.set(id, id)
-    table.set(id.replace(/\./g, '-'), id)
-  }
-  // Desktop may resume a session (or an agent file may name) a model since replaced.
-  for (const [former, current] of Object.entries(SUCCESSORS)) {
-    if (!table.has(current) || table.has(former)) continue
-    table.set(former, current)
-    table.set(former.replace(/\./g, '-'), current)
-  }
-  return table
-}
-
 function clampEffort(effort, allowed, clamp) {
   let e = clamp[effort] ?? effort
   if (!allowed?.length) return e
@@ -66,15 +48,14 @@ function clampEffort(effort, allowed, clamp) {
  */
 export function decide(body, cfg) {
   const requested = typeof body?.model === 'string' ? body.model : ''
-  const models = cfg.chatgpt?.models ?? {}
-  const aliases = aliasTable(models)
+  const { models, aliases, defaultEffort } = cfg.chatgpt
   const marker = scanMarker(body)
   const [base, suffix] = requested.split('@')
   const name = marker ? marker.name : base.toLowerCase()
   const model = aliases.get(name) ?? aliases.get(base.toLowerCase())
   const matchedMarker = aliases.has(name) ? marker : null
   if (model) {
-    const asked = matchedMarker?.effort ?? suffix ?? body?.output_config?.effort ?? cfg.chatgpt.defaultEffort ?? 'high'
+    const asked = matchedMarker?.effort ?? suffix ?? body?.output_config?.effort ?? defaultEffort ?? 'high'
     return { provider: 'chatgpt', model, effort: clampEffort(asked.toLowerCase(), models[model], cfg.effortClamp ?? {}) }
   }
   // An unknown marker (a tier word like `standard`, or a Claude name) is not ours: the request

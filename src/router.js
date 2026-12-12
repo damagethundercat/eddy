@@ -12,6 +12,7 @@ import tls from 'node:tls'
 import { ensureDirs, loadConfig, paths } from './config.js'
 import { line, logRequest } from './log.js'
 import { CLI_BOOTSTRAP, decode, injectCli, injectPicker, isPickerPath, routedModels } from './bootstrap.js'
+import { ModelCatalog } from './catalog.js'
 import { ChatGptAdapter } from './providers/chatgpt/adapter.js'
 import { forAnthropic, toClaude, transient } from './fallback.js'
 import { THREAD_UNSUPPORTED, continuesTranslatedTurn, decide, threadDecision } from './routing.js'
@@ -19,10 +20,12 @@ import { UsageTap, addUsage } from './usage.js'
 import { QuotaBook, claudeQuota, codexFromHeaders, codexFromRpc } from './quota.js'
 import { webSearchMessage, webSearchQuery, webSearchSse } from './websearch.js'
 
-export const VERSION = '0.2.0'
+export const VERSION = '0.3.0'
 
 ensureDirs()
-const cfg = loadConfig()
+const config = loadConfig()
+const catalog = new ModelCatalog(paths.home, config.chatgpt, line)
+const cfg = { ...config, get chatgpt() { return catalog.current } }
 const picker = cfg.picker || fs.existsSync(path.join(paths.home, 'connection-desktop.json'))
 const secureContext = tls.createSecureContext({
   key: fs.readFileSync(paths.leafKey),
@@ -41,6 +44,21 @@ function refreshCodexQuota() {
   if (now - codexQuotaAsked < CODEX_QUOTA_EVERY_MS || quotas.ageMs('codex', now) < CODEX_QUOTA_EVERY_MS) return
   codexQuotaAsked = now
   chatgpt.accounts.rateLimits().then((result) => quotas.set('codex', codexFromRpc(result))).catch(() => {})
+}
+const CODEX_MODELS_EVERY_MS = 6 * 60 * 60 * 1000
+async function refreshCodexModels() {
+  try {
+    const items = await chatgpt.accounts.models()
+    if (items === null) return
+    const before = Object.keys(catalog.current.models)
+    catalog.save(items)
+    const after = Object.keys(catalog.current.models)
+    const removed = before.filter(id => !after.includes(id))
+    const added = after.filter(id => !before.includes(id))
+    if (removed.length || added.length) line(`models: ${removed.join(', ') || '(none)'} -> ${added.join(', ') || '(none)'}`)
+  } catch (error) {
+    line(`WARN could not refresh model catalog: ${error.message}`)
+  }
 }
 const hostOf = new WeakMap()
 const stats = { startedAt: Date.now(), connects: 0, intercepted: 0, tunnels: 0, modelCalls: 0, failures: 0, inFlight: 0, fallbacks: 0 }
@@ -201,7 +219,9 @@ async function routed(req, res, pathname, json, decision, entry, started) {
 
 /** Claude Code's WebSearch side request, answered by ChatGPT. False on failure: Anthropic answers instead. */
 async function serveSearch(res, json, search, entry, started) {
-  const settings = cfg.webSearch
+  const { model, effort } = cfg.webSearch
+  const decision = decide({ model, output_config: { effort } }, cfg)
+  const settings = decision.provider === 'chatgpt' ? { ...cfg.webSearch, model: decision.model, effort: decision.effort } : cfg.webSearch
   stats.inFlight++
   try {
     const outcome = await chatgpt.searchWeb(search, settings)
@@ -456,6 +476,8 @@ let listening = 0
 const ready = () => {
   if (++listening < 2) return
   line(`eddy router ${VERSION} listening on 127.0.0.1:${cfg.port} (admin ${cfg.adminPort}) intercept=${[...intercepted].join(',')} startup ${Math.round(process.uptime() * 1000)}ms pid ${process.pid}`)
+  refreshCodexModels()
+  setInterval(refreshCodexModels, CODEX_MODELS_EVERY_MS).unref()
 }
 for (const [server, port, name] of [[proxy, cfg.port, 'proxy'], [admin, cfg.adminPort, 'admin']]) {
   server.on('error', (error) => {

@@ -2,7 +2,7 @@
 
 [English](README.md) | **한국어**
 
-Claude 앱(Claude Desktop)에서 ChatGPT 구독의 Codex 모델을 Claude와 같은 대화 안에서 쓰게 해 주는 프로그램입니다. Code 탭의 모델 선택기에 GPT-6.2 Sol, GPT-6.2 Astra, GPT-6.1 Terra, GPT-6 Luna가 추가되어, Claude와 GPT를 바꿔 가며 대화를 이어 갈 수 있습니다. 입력창 아래에서 추론 강도 자동 조절(Auto)과 Claude·Codex 한도 사용률을 볼 수 있습니다.
+Claude 앱(Claude Desktop)에서 ChatGPT 구독의 Codex 모델을 Claude와 같은 대화 안에서 쓰게 해 주는 프로그램입니다. Eddy는 Codex 모델 목록을 자동으로 반영해 최신 Sol, Astra, Terra, Luna 모델을 Code 탭의 모델 선택기에 추가합니다. Claude와 GPT를 바꿔 가며 대화를 이어 갈 수 있고, 입력창 아래에서 추론 강도 자동 조절(Auto)과 Claude·Codex 한도 사용률을 볼 수 있습니다.
 
 Windows와 macOS를 지원합니다.
 
@@ -34,7 +34,7 @@ node bin/eddy.js install
 1. 브라우저에 ChatGPT 로그인 창이 뜨면 로그인합니다.
 2. Eddy 인증서를 신뢰할지 묻는 시스템 창이 뜨면 허용합니다. Mac은 암호를 물을 수 있습니다.
 
-설치가 끝나면 Claude 앱을 완전히 종료했다가 다시 열고, Code 탭에서 새 세션을 엽니다. 모델 선택기에서 GPT-6.2 Sol을 고르고, Claude 모델로 돌아와도 같은 대화를 이어 갈 수 있습니다.
+설치가 끝나면 Claude 앱을 완전히 종료했다가 다시 열고, Code 탭에서 새 세션을 엽니다. 모델 선택기에서 Codex 모델을 고른 뒤 Claude 모델로 돌아와도 같은 대화를 이어 갈 수 있습니다.
 
 기본 `node`가 24보다 낮다면(Mac에서 nvm·Homebrew를 쓰면 흔합니다) `nvm use 24` 등으로 Node 24를 쓴 상태에서 실행하세요.
 
@@ -46,7 +46,7 @@ node bin/eddy.js install
 - 업데이트: `node bin/eddy.js update`
 - 제거: `node bin/eddy.js uninstall` 후 Claude 앱을 다시 엽니다.
 - Eddy는 Claude 앱 세션에서만 작동합니다. 터미널의 Claude Code도 Eddy를 거치게 하려면 `node bin/eddy.js connect cli`를 실행합니다. 이 컴퓨터의 모든 터미널 Claude Code(에이전트 실행기 포함)에 적용됩니다.
-- 허용 모델과 추론 수준은 상태 폴더(기본 `~/.eddy`)의 `config.json`에서 `chatgpt.models`로 바꿀 수 있습니다.
+- Sol·Astra·Terra·Luna의 새 버전은 자동으로 추가됩니다. Eddy가 시작할 때와 6시간마다 Codex 모델 목록을 읽습니다(Claude 앱을 다시 열면 보입니다). 상태 폴더(기본 `~/.eddy`)의 `config.json`에서 `chatgpt.effortCap`으로 계열별 추론 강도 상한을(예: `{"astra":"high"}`), `chatgpt.models`로 자동 목록 대신 쓸 목록을 정할 수 있습니다.
 
 ## 작동 방식
 

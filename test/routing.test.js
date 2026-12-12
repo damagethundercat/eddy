@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { defaults } from '../src/config.js'
+import { effectiveChatGpt } from '../src/catalog.js'
 import { continuesTranslatedTurn, decide, scanMarker, threadDecision } from '../src/routing.js'
 
-const cfg = defaults
+const cfg = { ...defaults, chatgpt: effectiveChatGpt(defaults.chatgpt) }
 const user = (text) => ({ role: 'user', content: [{ type: 'text', text }] })
 
 test('claude models stay with Anthropic', () => {
@@ -25,10 +26,10 @@ test('marker on a Claude request moves it to chatgpt', () => {
   assert.deepEqual(decide(body, cfg), { provider: 'chatgpt', model: 'gpt-6-luna', effort: 'low' })
 })
 
-test('astra effort is clamped to high, ultra to max', () => {
-  assert.equal(decide({ model: 'gpt-6.2-astra@xhigh', messages: [user('x')] }, cfg).effort, 'high')
-  // The former Astra id (resumed sessions, agent files) lands on its successor with the same cap.
-  assert.deepEqual(decide({ model: 'gpt-6-astra@xhigh', messages: [user('x')] }, cfg), { provider: 'chatgpt', model: 'gpt-6.2-astra', effort: 'high' })
+test('former Astra ids route to GPT-6.3 at their supported effort and ultra maps to max', () => {
+  for (const id of ['gpt-6.2-astra', 'gpt-6-astra']) {
+    assert.deepEqual(decide({ model: id + '@xhigh', messages: [user('x')] }, cfg), { provider: 'chatgpt', model: 'gpt-6.3-astra', effort: 'xhigh' })
+  }
   assert.equal(decide({ model: 'gpt-6.1-sol@ultra', messages: [user('x')] }, cfg).effort, 'max')
 })
 

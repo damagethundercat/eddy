@@ -40,16 +40,9 @@ export const defaults = {
   chatgpt: {
     profile: path.join(home, 'codex'),
     defaultEffort: 'high',
-    // Model id -> effort levels it takes (astra capped at high by the user's choice).
-    models: {
-      'gpt-6.2-sol': ['low', 'medium', 'high', 'xhigh', 'max'],
-      'gpt-6.2-astra': ['low', 'medium', 'high'],
-      'gpt-6.1-terra': ['low', 'medium', 'high', 'xhigh', 'max'],
-      'gpt-6-luna': ['low', 'medium', 'high', 'xhigh', 'max'],
-    },
-    // Shown in the CLI's /model list and the Desktop picker; windows are the compaction points.
-    names: { 'gpt-6.2-sol': 'GPT-6.2 Sol', 'gpt-6.2-astra': 'GPT-6.2 Astra', 'gpt-6.1-terra': 'GPT-6.1 Terra', 'gpt-6-luna': 'GPT-6 Luna' },
-    windows: { 'gpt-6.2-astra': 272000, 'gpt-6.1-terra': 475000, 'gpt-6-luna': 272000 },
+    families: ['sol', 'astra', 'terra', 'luna'],
+    effortCap: {},
+    familyWindows: { astra: 272000, terra: 475000, luna: 272000 },
   },
 }
 
@@ -63,7 +56,11 @@ export function loadConfig() {
   return {
     ...defaults,
     ...user,
-    chatgpt: { ...defaults.chatgpt, ...(user.chatgpt ?? {}) },
+    chatgpt: {
+      ...defaults.chatgpt,
+      ...user.chatgpt,
+      familyWindows: { ...defaults.chatgpt.familyWindows, ...user.chatgpt?.familyWindows },
+    },
     webSearch: { ...defaults.webSearch, ...(user.webSearch ?? {}) },
     fallback: { ...defaults.fallback, ...(user.fallback ?? {}) },
   }

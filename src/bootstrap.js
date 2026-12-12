@@ -23,9 +23,13 @@ export function agentModelIds(dir = path.join(process.env.CLAUDE_CONFIG_DIR || p
 }
 
 export function routedModels(cfg, agents = agentModelIds()) {
-  const { models, names, windows } = cfg.chatgpt
+  const { models, names, windows, aliases } = cfg.chatgpt
   const choices = new Set(Object.keys(models))
-  for (const id of agents) if (Object.hasOwn(models, id.split('@')[0])) choices.add(id)
+  for (const id of agents) {
+    const [base, effort] = id.split('@')
+    const model = aliases.get(base)
+    if (model && effort) choices.add(model + '@' + effort)
+  }
   return [...choices].map(id => {
     const [base, effort] = id.split('@')
     const label = names?.[base] ?? base
